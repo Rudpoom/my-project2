@@ -1,0 +1,47 @@
+<%- include("partials/header") %>
+
+<section class="hero">
+  <div>
+    <h1>ฝากรูปและแชร์แกลเลอรี</h1>
+    <p>สมัครสมาชิกเพื่ออัปโหลดรูป และจัดการรูปของคุณได้ง่าย ๆ</p>
+  </div>
+</section>
+
+<% if (typeof error !== "undefined" && error) { %>
+  <div class="alert"><%= error %></div>
+<% } %>
+
+<section class="upload-section">
+  <% if (currentUser) { %>
+    <h2>อัปโหลดรูป</h2>
+    <form class="upload-form" action="/upload" method="post" enctype="multipart/form-data">
+      <label>
+        ชื่อรูป
+        <input type="text" name="title" placeholder="ชื่อรูป" />
+      </label>
+      <label>
+        คำอธิบาย
+        <textarea name="description" rows="2" placeholder="รายละเอียดสั้น ๆ"></textarea>
+      </label>
+      <label>
+        เลือกรูป
+        <input type="file" name="image" accept="image/*" required />
+      </label>
+      <button type="submit" class="primary">อัปโหลด</button>
+    </form>
+  <% } else { %>
+    <div class="cta">
+      <p>ต้องสมัครสมาชิกก่อนถึงจะสามารถอัปโหลดรูปได้</p>
+      <a class="primary" href="/register">สมัครสมาชิก</a>
+      <a class="ghost" href="/login">เข้าสู่ระบบ</a>
+    </div>
+  <% } %>
+</section>
+
+<section class="section-title">
+  <h2>ภาพล่าสุดในแกลเลอรี</h2>
+</section>
+
+<%- include("partials/gallery-grid", { images }) %>
+
+<%- include("partials/footer") %>

@@ -1,0 +1,29 @@
+<%- include("partials/header") %>
+
+<section class="auth-card">
+  <h1>บัญชีของฉัน</h1>
+  <p class="muted">เปลี่ยนรหัสผ่านของคุณ</p>
+  <% if (error) { %>
+    <div class="alert"><%= error %></div>
+  <% } %>
+  <% if (success) { %>
+    <div class="alert success"><%= success %></div>
+  <% } %>
+  <form class="auth-form" action="/account/password" method="post">
+    <label>
+      รหัสผ่านปัจจุบัน
+      <input type="password" name="currentPassword" required />
+    </label>
+    <label>
+      รหัสผ่านใหม่
+      <input type="password" name="newPassword" required />
+    </label>
+    <label>
+      ยืนยันรหัสผ่านใหม่
+      <input type="password" name="confirmPassword" required />
+    </label>
+    <button type="submit" class="primary">เปลี่ยนรหัสผ่าน</button>
+  </form>
+</section>
+
+<%- include("partials/footer") %>

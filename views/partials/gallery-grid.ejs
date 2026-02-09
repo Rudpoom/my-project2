@@ -1,0 +1,24 @@
+<section class="gallery-grid">
+  <% if (!images || images.length === 0) { %>
+    <div class="empty">ยังไม่มีรูปภาพ</div>
+  <% } else { %>
+    <% images.forEach((img) => { %>
+      <article class="card">
+        <div class="thumb">
+          <img src="/uploads/<%= img.filename %>" alt="<%= img.title %>" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <h3><%= img.title %></h3>
+          <% if (img.description) { %>
+            <p><%= img.description %></p>
+          <% } %>
+          <div class="meta">อัปโหลดโดย <strong><%= img.uploader %></strong></div>
+          <div class="actions">
+            <button class="ghost js-view" data-full="/uploads/<%= img.filename %>">ดูรูปภาพเต็ม</button>
+            <a class="primary" href="/uploads/<%= img.filename %>" download>ดาวน์โหลด</a>
+          </div>
+        </div>
+      </article>
+    <% }); %>
+  <% } %>
+</section>

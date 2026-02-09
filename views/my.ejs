@@ -1,0 +1,41 @@
+<%- include("partials/header") %>
+
+<section class="section-title">
+  <h1>My Gallery</h1>
+  <p>จัดการรูปของคุณ: แก้ไขชื่อหรือคำอธิบาย และลบรูปได้</p>
+</section>
+
+<section class="gallery-grid">
+  <% if (!images || images.length === 0) { %>
+    <div class="empty">คุณยังไม่มีรูปที่อัปโหลด</div>
+  <% } else { %>
+    <% images.forEach((img) => { %>
+      <article class="card">
+        <div class="thumb">
+          <img src="/uploads/<%= img.filename %>" alt="<%= img.title %>" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <form class="edit-form" action="/image/<%= img.id %>/update" method="post">
+            <label>
+              ชื่อรูป
+              <input type="text" name="title" value="<%= img.title %>" />
+            </label>
+            <label>
+              คำอธิบาย
+              <textarea name="description" rows="2"><%= img.description %></textarea>
+            </label>
+            <div class="actions">
+              <button type="submit" class="primary">บันทึก</button>
+              <button type="button" class="ghost js-view" data-full="/uploads/<%= img.filename %>">ดูรูปภาพเต็ม</button>
+            </div>
+          </form>
+          <form action="/image/<%= img.id %>/delete" method="post" onsubmit="return confirm('ลบรูปนี้หรือไม่?')">
+            <button type="submit" class="danger">ลบรูป</button>
+          </form>
+        </div>
+      </article>
+    <% }); %>
+  <% } %>
+</section>
+
+<%- include("partials/footer") %>

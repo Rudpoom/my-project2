@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= title %> | Gallery</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="app" v-cloak>
+      <header class="site-header">
+        <div class="container nav">
+          <div class="brand">
+            <a href="/" @click.prevent="navigate('/')">Gallery</a>
+          </div>
+          <nav class="links">
+            <a href="/gallery" :class="{ active: view === 'gallery' }" @click.prevent="navigate('/gallery')">Gallery</a>
+            <template v-if="me">
+              <a href="/upload" :class="{ active: view === 'upload' }" @click.prevent="navigate('/upload')">อัปโหลด</a>
+              <a href="/my" :class="{ active: view === 'my' }" @click.prevent="navigate('/my')">My Gallery</a>
+              <a v-if="isAdmin" href="/admin" :class="{ active: view === 'admin' }" @click.prevent="navigate('/admin')">Admin</a>
+              <div class="profile-menu">
+                <button class="profile-trigger" type="button" @click="toggleProfileMenu">
+                  <img class="avatar avatar-sm" :src="me.avatarUrl" alt="avatar" />
+                  <span>{{ me.username }}</span>
+                </button>
+                <div class="profile-dropdown" :class="{ open: profileMenuOpen }">
+                  <button class="ghost" type="button" @click="navigate('/account')">แก้ไขบัญชี</button>
+                  <button class="danger" type="button" @click="logout">ออกจากระบบ</button>
+                </div>
+              </div>
+            </template>
+            <template v-else>
+              <a href="/login" :class="{ active: view === 'login' }" @click.prevent="navigate('/login')">เข้าสู่ระบบ</a>
+              <a href="/register" class="primary-link" :class="{ active: view === 'register' }" @click.prevent="navigate('/register')">สมัครสมาชิก</a>
+            </template>
+          </nav>
+        </div>
+      </header>
+
+      <main class="container">
+        <section v-if="view === 'upload'">
+          <div class="hero">
+            <div>
+              <h1>ฝากรูปและแชร์แกลเลอรี</h1>
+              <p>สมัครสมาชิกเพื่ออัปโหลดรูป และจัดการรูปของคุณได้ง่าย ๆ</p>
+            </div>
+          </div>
+
+          <section class="upload-section">
+            <template v-if="me">
+              <h2>อัปโหลดรูป</h2>
+              <div v-if="errors.upload" class="alert">{{ errors.upload }}</div>
+              <form class="upload-form" @submit.prevent="submitUpload">
+                <label>
+                  ชื่อรูป
+                  <input type="text" v-model.trim="forms.upload.title" placeholder="ชื่อรูป" />
+                </label>
+                <label>
+                  คำอธิบาย
+                  <textarea v-model.trim="forms.upload.description" rows="2" placeholder="รายละเอียดสั้น ๆ"></textarea>
+                </label>
+                <label>
+                  เลือกรูป
+                  <input type="file" accept="image/*" @change="handleFile" />
+                </label>
+                <button type="submit" class="primary" :disabled="loading.upload">อัปโหลด</button>
+              </form>
+            </template>
+            <template v-else>
+              <div class="cta">
+                <p>ต้องสมัครสมาชิกก่อนถึงจะสามารถอัปโหลดรูปได้</p>
+                <a class="primary" href="/register" @click.prevent="navigate('/register')">สมัครสมาชิก</a>
+                <a class="ghost" href="/login" @click.prevent="navigate('/login')">เข้าสู่ระบบ</a>
+              </div>
+            </template>
+          </section>
+
+          <section class="section-title">
+            <h2>ภาพล่าสุดในแกลเลอรี</h2>
+          </section>
+
+          <div class="sort-bar">
+            <button class="sort-btn" :class="{ active: sort.gallery === 'new' }" type="button" @click="sort.gallery = 'new'">ใหม่สุด-เก่าสุด</button>
+            <button class="sort-btn" :class="{ active: sort.gallery === 'old' }" type="button" @click="sort.gallery = 'old'">เก่าสุด-ใหม่สุด</button>
+            <button class="sort-btn" :class="{ active: sort.gallery === 'downloads' }" type="button" @click="sort.gallery = 'downloads'">ดาวน์โหลดสูงสุด</button>
+            <button class="sort-btn" :class="{ active: sort.gallery === 'likes' }" type="button" @click="sort.gallery = 'likes'">ถูกใจมากที่สุด</button>
+          </div>
+
+          <section class="gallery-grid preview-grid">
+            <div v-if="gallery.length === 0" class="empty">ยังไม่มีรูปภาพ</div>
+            <article v-for="(img, index) in sortedGallery" :key="img.id" class="card preview-card" :style="{ '--delay': index }">
+              <div class="thumb">
+                <img :src="img.url" :alt="img.title" loading="lazy" />
+                <div class="hover-title">{{ img.title }}</div>
+              </div>
+              <div class="card-body">
+                <div class="info-box">
+                  <div class="uploader-row">
+                    <img class="avatar" :src="img.uploaderAvatar" alt="avatar" />
+                    <div>ผู้อัปโหลด: <strong>{{ img.uploader }}</strong></div>
+                  </div>
+                  <div>ดาวน์โหลด: {{ img.downloadCount || 0 }} ครั้ง</div>
+                </div>
+                <div class="card-meta">
+                  <div class="card-actions">
+                    <button class="icon-btn" type="button" @click="openLightbox(img.url, img)">ดูเต็ม</button>
+                    <button class="icon-btn like-btn" :class="{ active: img.likedByMe }" type="button" @click="toggleLike(img)">❤ {{ img.likeCount || 0 }}</button>
+                    <button class="icon-btn primary" type="button" @click="downloadImage(img)">ดาวน์โหลด</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </section>
+        </section>
+
+        <section v-else-if="view === 'gallery'">
+          <div class="section-title">
+            <h1>Gallery รวม</h1>
+            <p>ดูรูปทั้งหมด และรู้ว่าใครเป็นผู้อัปโหลด</p>
+          </div>
+
+          <div class="sort-bar">
+            <button class="sort-btn" :class="{ active: sort.gallery === 'new' }" type="button" @click="sort.gallery = 'new'">ใหม่สุด-เก่าสุด</button>
+            <button class="sort-btn" :class="{ active: sort.gallery === 'old' }" type="button" @click="sort.gallery = 'old'">เก่าสุด-ใหม่สุด</button>
+            <button class="sort-btn" :class="{ active: sort.gallery === 'downloads' }" type="button" @click="sort.gallery = 'downloads'">ดาวน์โหลดสูงสุด</button>
+            <button class="sort-btn" :class="{ active: sort.gallery === 'likes' }" type="button" @click="sort.gallery = 'likes'">ถูกใจมากที่สุด</button>
+          </div>
+
+          <section class="gallery-grid preview-grid">
+            <div v-if="gallery.length === 0" class="empty">ยังไม่มีรูปภาพ</div>
+            <article v-for="(img, index) in sortedGallery" :key="img.id" class="card preview-card" :style="{ '--delay': index }">
+              <div class="thumb">
+                <img :src="img.url" :alt="img.title" loading="lazy" />
+                <div class="hover-title">{{ img.title }}</div>
+              </div>
+              <div class="card-body">
+                <div class="info-box">
+                  <div class="uploader-row">
+                    <img class="avatar" :src="img.uploaderAvatar" alt="avatar" />
+                    <div>ผู้อัปโหลด: <strong>{{ img.uploader }}</strong></div>
+                  </div>
+                  <div>ดาวน์โหลด: {{ img.downloadCount || 0 }} ครั้ง</div>
+                </div>
+                <div class="card-meta">
+                  <div class="card-actions">
+                    <button class="icon-btn" type="button" @click="openLightbox(img.url, img)">ดูเต็ม</button>
+                    <button class="icon-btn like-btn" :class="{ active: img.likedByMe }" type="button" @click="toggleLike(img)">❤ {{ img.likeCount || 0 }}</button>
+                    <button class="icon-btn primary" type="button" @click="downloadImage(img)">ดาวน์โหลด</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </section>
+        </section>
+
+        <section v-else-if="view === 'my'">
+          <div class="section-title">
+            <h1>My Gallery</h1>
+            <p>จัดการรูปของคุณ: แก้ไขชื่อหรือคำอธิบาย และลบรูปได้</p>
+          </div>
+
+          <template v-if="!me">
+            <div class="empty">กรุณาเข้าสู่ระบบเพื่อดู My Gallery</div>
+          </template>
+          <template v-else>
+            <div v-if="errors.my" class="alert">{{ errors.my }}</div>
+            <div class="sort-bar">
+              <button class="sort-btn" :class="{ active: sort.my === 'new' }" type="button" @click="sort.my = 'new'">ใหม่สุด-เก่าสุด</button>
+              <button class="sort-btn" :class="{ active: sort.my === 'old' }" type="button" @click="sort.my = 'old'">เก่าสุด-ใหม่สุด</button>
+              <button class="sort-btn" :class="{ active: sort.my === 'downloads' }" type="button" @click="sort.my = 'downloads'">ดาวน์โหลดสูงสุด</button>
+              <button class="sort-btn" :class="{ active: sort.my === 'likes' }" type="button" @click="sort.my = 'likes'">ถูกใจมากที่สุด</button>
+            </div>
+            <section class="gallery-grid preview-grid">
+              <div v-if="my.length === 0" class="empty">คุณยังไม่มีรูปที่อัปโหลด</div>
+              <article v-for="(img, index) in sortedMy" :key="img.id" class="card preview-card" :style="{ '--delay': index }">
+                <div class="thumb">
+                  <img :src="img.url" :alt="img.title" loading="lazy" />
+                  <div class="hover-title">{{ img.title }}</div>
+                </div>
+                <div class="card-body">
+                  <div class="info-box">
+                    <div class="uploader-row">
+                      <img class="avatar" :src="img.uploaderAvatar" alt="avatar" />
+                      <div>ผู้อัปโหลด: <strong>{{ img.uploader }}</strong></div>
+                    </div>
+                    <div>ดาวน์โหลด: {{ img.downloadCount || 0 }} ครั้ง</div>
+                  </div>
+                  <div class="card-meta">
+                    <div class="card-actions">
+                      <button class="icon-btn" type="button" @click="openLightbox(img.url, img)">ดูเต็ม</button>
+                      <button class="icon-btn like-btn" :class="{ active: img.likedByMe }" type="button" @click="toggleLike(img)">❤ {{ img.likeCount || 0 }}</button>
+                      <button class="icon-btn" type="button" @click="startEdit(img)">แก้ไข</button>
+                      <button class="icon-btn danger" type="button" @click="deleteImage(img)">ลบ</button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </section>
+
+            <section v-if="editTarget" class="edit-panel">
+              <h3>แก้ไขรูป: {{ editTarget.title }}</h3>
+              <form class="edit-form" @submit.prevent="saveEdit">
+                <label>
+                  ชื่อรูป
+                  <input type="text" v-model.trim="editTarget.title" />
+                </label>
+                <label>
+                  คำอธิบาย
+                  <textarea rows="2" v-model.trim="editTarget.description"></textarea>
+                </label>
+                <div class="actions">
+                  <button type="submit" class="primary">บันทึก</button>
+                  <button type="button" class="ghost" @click="cancelEdit">ยกเลิก</button>
+                </div>
+              </form>
+            </section>
+          </template>
+        </section>
+
+        <section v-else-if="view === 'admin'">
+          <div class="section-title">
+            <h1>Admin Dashboard</h1>
+            <p>จัดการผู้ใช้และรูปที่อัปโหลด</p>
+          </div>
+
+          <template v-if="!isAdmin">
+            <div class="empty">เฉพาะผู้ดูแลเท่านั้นที่เข้าถึงได้</div>
+          </template>
+          <template v-else>
+            <div v-if="errors.admin" class="alert">{{ errors.admin }}</div>
+            <section class="admin-section">
+              <h2>ผู้ใช้</h2>
+              <div class="table">
+                <div class="table-header">
+                  <span>ชื่อผู้ใช้</span>
+                  <span>สิทธิ์</span>
+                  <span>การจัดการ</span>
+                </div>
+                <div v-for="(user, index) in admin.users" :key="user.id" class="table-row" :style="{ '--delay': index }">
+                  <span>{{ user.username }}</span>
+                  <span>{{ user.isAdmin ? "Admin" : "User" }}</span>
+                  <span class="actions">
+                    <template v-if="me && me.id !== user.id">
+                      <button class="ghost" type="button" @click="toggleAdmin(user)">
+                        {{ user.isAdmin ? "ถอดสิทธิ์" : "ให้สิทธิ์ Admin" }}
+                      </button>
+                      <button class="danger" type="button" @click="deleteUser(user)">ลบผู้ใช้</button>
+                    </template>
+                    <span v-else class="muted">บัญชีคุณ</span>
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <section class="admin-section">
+              <h2>รูปทั้งหมด</h2>
+              <div class="sort-bar">
+                <button class="sort-btn" :class="{ active: sort.admin === 'new' }" type="button" @click="sort.admin = 'new'">ใหม่สุด-เก่าสุด</button>
+                <button class="sort-btn" :class="{ active: sort.admin === 'old' }" type="button" @click="sort.admin = 'old'">เก่าสุด-ใหม่สุด</button>
+                <button class="sort-btn" :class="{ active: sort.admin === 'downloads' }" type="button" @click="sort.admin = 'downloads'">ดาวน์โหลดสูงสุด</button>
+                <button class="sort-btn" :class="{ active: sort.admin === 'likes' }" type="button" @click="sort.admin = 'likes'">ถูกใจมากที่สุด</button>
+              </div>
+              <section class="gallery-grid preview-grid">
+                <div v-if="admin.images.length === 0" class="empty">ยังไม่มีรูปภาพ</div>
+                <article v-for="(img, index) in sortedAdminImages" :key="img.id" class="card preview-card" :style="{ '--delay': index }">
+                  <div class="thumb">
+                    <img :src="img.url" :alt="img.title" loading="lazy" />
+                    <div class="hover-title">{{ img.title }}</div>
+                  </div>
+                  <div class="card-body">
+                    <div class="info-box">
+                      <div class="uploader-row">
+                        <img class="avatar" :src="img.uploaderAvatar" alt="avatar" />
+                        <div>ผู้อัปโหลด: <strong>{{ img.uploader }}</strong></div>
+                      </div>
+                      <div>ดาวน์โหลด: {{ img.downloadCount || 0 }} ครั้ง</div>
+                    </div>
+                    <div class="card-meta">
+                      <div class="card-actions">
+                        <button class="icon-btn" type="button" @click="openLightbox(img.url, img)">ดูเต็ม</button>
+                        <button class="icon-btn like-btn" :class="{ active: img.likedByMe }" type="button" @click="toggleLike(img)">❤ {{ img.likeCount || 0 }}</button>
+                        <button class="icon-btn primary" type="button" @click="downloadImage(img)">ดาวน์โหลด</button>
+                      </div>
+                    </div>
+                    <button type="button" class="danger" @click="adminDeleteImage(img)">ลบรูป</button>
+                  </div>
+                </article>
+              </section>
+            </section>
+          </template>
+        </section>
+
+        <section v-else-if="view === 'login'">
+          <div class="auth-card">
+            <h1>เข้าสู่ระบบ</h1>
+            <div v-if="errors.login" class="alert">{{ errors.login }}</div>
+            <form class="auth-form" @submit.prevent="login">
+              <label>
+                ชื่อผู้ใช้
+                <input type="text" v-model.trim="forms.login.username" required />
+              </label>
+              <label>
+                รหัสผ่าน
+                <input type="password" v-model="forms.login.password" required />
+              </label>
+              <button type="submit" class="primary" :disabled="loading.login">เข้าสู่ระบบ</button>
+            </form>
+            <p class="hint">ยังไม่มีบัญชี? <a href="/register" @click.prevent="navigate('/register')">สมัครสมาชิก</a></p>
+          </div>
+        </section>
+
+        <section v-else-if="view === 'register'">
+          <div class="auth-card">
+            <h1>สมัครสมาชิก</h1>
+            <div v-if="errors.register" class="alert">{{ errors.register }}</div>
+            <form class="auth-form" @submit.prevent="register">
+              <label>
+                ชื่อผู้ใช้
+                <input type="text" v-model.trim="forms.register.username" required />
+              </label>
+              <label>
+                รหัสผ่าน
+                <input type="password" v-model="forms.register.password" required />
+              </label>
+              <label>
+                ยืนยันรหัสผ่าน
+                <input type="password" v-model="forms.register.confirmPassword" required />
+              </label>
+              <label>
+                รูปโปรไฟล์ (ไม่บังคับ)
+                <input type="file" accept="image/*" @change="handleAvatar" />
+              </label>
+              <button type="submit" class="primary" :disabled="loading.register">สมัครสมาชิก</button>
+            </form>
+            <p class="hint">มีบัญชีแล้ว? <a href="/login" @click.prevent="navigate('/login')">เข้าสู่ระบบ</a></p>
+          </div>
+        </section>
+
+        <section v-else-if="view === 'account'">
+          <div class="auth-card">
+            <h1>บัญชีของฉัน</h1>
+            <p class="muted">เปลี่ยนรหัสผ่านของคุณ</p>
+            <template v-if="!me">
+              <div class="empty">กรุณาเข้าสู่ระบบเพื่อจัดการบัญชี</div>
+            </template>
+            <template v-else>
+              <div v-if="errors.account" class="alert">{{ errors.account }}</div>
+              <div v-if="success.account" class="alert success">{{ success.account }}</div>
+              <div class="account-avatar">
+                <img class="avatar avatar-lg" :src="me.avatarUrl" alt="avatar" />
+                <form class="auth-form" @submit.prevent="updateAvatar">
+                  <label>
+                    เปลี่ยนรูปโปรไฟล์
+                    <input type="file" accept="image/*" @change="handleAccountAvatar" />
+                  </label>
+                  <button type="submit" class="primary">อัปเดตรูปโปรไฟล์</button>
+                </form>
+              </div>
+              <form class="auth-form" @submit.prevent="changePassword">
+                <label>
+                  รหัสผ่านปัจจุบัน
+                  <input type="password" v-model="forms.account.currentPassword" required />
+                </label>
+                <label>
+                  รหัสผ่านใหม่
+                  <input type="password" v-model="forms.account.newPassword" required />
+                </label>
+                <label>
+                  ยืนยันรหัสผ่านใหม่
+                  <input type="password" v-model="forms.account.confirmPassword" required />
+                </label>
+                <button type="submit" class="primary" :disabled="loading.account">เปลี่ยนรหัสผ่าน</button>
+              </form>
+            </template>
+          </div>
+        </section>
+      </main>
+
+      <div v-if="lightbox.open" class="lightbox" @click.self="closeLightbox">
+        <div class="lightbox-content">
+          <button class="lightbox-close" type="button" @click="closeLightbox">×</button>
+          <img id="lightbox-img" :src="lightbox.src" alt="preview" />
+          <div v-if="lightbox.info" class="lightbox-info">
+            <div>ผู้อัปโหลด: <strong>{{ lightbox.info.uploader }}</strong></div>
+            <div>ไฟล์: {{ lightbox.info.originalName }}</div>
+            <div>วันที่: {{ formatDate(lightbox.info.createdAt) }}</div>
+            <div v-if="lightbox.info.description">คำอธิบาย: {{ lightbox.info.description }}</div>
+            <div>ดาวน์โหลด: {{ lightbox.info.downloadCount || 0 }} ครั้ง</div>
+            <div>ถูกใจ: {{ lightbox.info.likeCount || 0 }} ครั้ง</div>
+          </div>
+          <button class="primary" type="button" @click="downloadImage(lightbox.info || { url: lightbox.src })">ดาวน์โหลด</button>
+        </div>
+      </div>
+
+      <div v-if="confirmDialog.open" class="modal-backdrop" @click.self="closeConfirm">
+        <div class="modal">
+          <h3>{{ confirmDialog.title }}</h3>
+          <p>{{ confirmDialog.message }}</p>
+          <div class="modal-actions">
+            <button class="ghost" type="button" @click="closeConfirm">{{ confirmDialog.cancelText }}</button>
+            <button class="danger" type="button" @click="confirmProceed">{{ confirmDialog.confirmText }}</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="toast.show" class="toast">{{ toast.message }}</div>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="/app-vue.js"></script>
+  </body>
+</html>

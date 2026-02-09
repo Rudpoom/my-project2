@@ -1,0 +1,65 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "usernameLower": "admin",
+      "passwordHash": "$2b$10$X.KvUpjK4Nvx5CfcT7aulOMFElw/DLe8IJqe/hlu3s14K0un3mvW.",
+      "isAdmin": true,
+      "createdAt": "2026-02-09T08:19:44.887Z",
+      "avatarFilename": "avatar-1770629217419-798b91be358cc.png"
+    },
+    {
+      "id": 2,
+      "username": "mhee",
+      "usernameLower": "mhee",
+      "passwordHash": "$2b$10$LyJROpTx/x6Twa8pRxXT2eFn5k/WS3ZyuaoxgGwvHNeKwFK4SrViW",
+      "isAdmin": false,
+      "createdAt": "2026-02-09T08:46:02.978Z"
+    },
+    {
+      "id": 3,
+      "username": "sabtad",
+      "usernameLower": "sabtad",
+      "passwordHash": "$2b$10$HXCrjwIfkCrl3x0DS68h.OABy3VZGRKMxjR1c5Ml58ZOH/zc3IPsa",
+      "isAdmin": false,
+      "avatarFilename": "avatar-1770628849169-680ad2adc3ba8.png",
+      "createdAt": "2026-02-09T09:20:34.868Z"
+    }
+  ],
+  "images": [
+    {
+      "id": 1,
+      "userId": 1,
+      "title": "test",
+      "description": "1",
+      "filename": "1770625399014-6d92ea17eb64c.png",
+      "originalName": "YOUFACE_THA.png",
+      "createdAt": "2026-02-09T08:23:19.016Z",
+      "downloadCount": 2,
+      "likesBy": [
+        3,
+        1
+      ],
+      "likeCount": 2
+    },
+    {
+      "id": 3,
+      "userId": 3,
+      "title": "test",
+      "description": "1234",
+      "filename": "1770628890378-9d0fd0b6a53cb.png",
+      "originalName": "YOU_THA.png",
+      "downloadCount": 1,
+      "createdAt": "2026-02-09T09:21:30.379Z",
+      "likesBy": [
+        3
+      ],
+      "likeCount": 1
+    }
+  ],
+  "nextIds": {
+    "user": 4,
+    "image": 4
+  }
+}

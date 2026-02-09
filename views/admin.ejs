@@ -1,0 +1,65 @@
+<%- include("partials/header") %>
+
+<section class="section-title">
+  <h1>Admin Dashboard</h1>
+  <p>จัดการผู้ใช้และรูปที่อัปโหลด</p>
+</section>
+
+<section class="admin-section">
+  <h2>ผู้ใช้</h2>
+  <div class="table">
+    <div class="table-header">
+      <span>ชื่อผู้ใช้</span>
+      <span>สิทธิ์</span>
+      <span>การจัดการ</span>
+    </div>
+    <% users.forEach((user) => { %>
+      <div class="table-row">
+        <span><%= user.username %></span>
+        <span><%= user.isAdmin ? "Admin" : "User" %></span>
+        <span class="actions">
+          <% if (currentUser && currentUser.id !== user.id) { %>
+            <form class="inline-form" action="/admin/user/<%= user.id %>/toggle-admin" method="post">
+              <button class="ghost" type="submit"><%= user.isAdmin ? "ถอดสิทธิ์" : "ให้สิทธิ์ Admin" %></button>
+            </form>
+            <form class="inline-form" action="/admin/user/<%= user.id %>/delete" method="post" onsubmit="return confirm('ลบผู้ใช้นี้หรือไม่? รูปทั้งหมดจะถูกลบด้วย')">
+              <button class="danger" type="submit">ลบผู้ใช้</button>
+            </form>
+          <% } else { %>
+            <span class="muted">บัญชีคุณ</span>
+          <% } %>
+        </span>
+      </div>
+    <% }); %>
+  </div>
+</section>
+
+<section class="admin-section">
+  <h2>รูปทั้งหมด</h2>
+  <section class="gallery-grid">
+    <% if (!images || images.length === 0) { %>
+      <div class="empty">ยังไม่มีรูปภาพ</div>
+    <% } else { %>
+      <% images.forEach((img) => { %>
+        <article class="card">
+          <div class="thumb">
+            <img src="/uploads/<%= img.filename %>" alt="<%= img.title %>" loading="lazy" />
+          </div>
+          <div class="card-body">
+            <h3><%= img.title %></h3>
+            <div class="meta">อัปโหลดโดย <strong><%= img.uploader %></strong></div>
+            <div class="actions">
+              <button class="ghost js-view" data-full="/uploads/<%= img.filename %>">ดูรูปภาพเต็ม</button>
+              <a class="primary" href="/uploads/<%= img.filename %>" download>ดาวน์โหลด</a>
+            </div>
+            <form action="/admin/image/<%= img.id %>/delete" method="post" onsubmit="return confirm('ลบรูปนี้หรือไม่?')">
+              <button type="submit" class="danger">ลบรูป</button>
+            </form>
+          </div>
+        </article>
+      <% }); %>
+    <% } %>
+  </section>
+</section>
+
+<%- include("partials/footer") %>
